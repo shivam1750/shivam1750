@@ -6,7 +6,7 @@ if (!token) {
   console.log('GITHUB_TOKEN is not set; sample data will be shown.');
   process.exit(0);
 }
-const query = `query($login:String!){user(login:$login){followers{totalCount} repositories(ownerAffiliations:OWNER,first:100){totalCount nodes{stargazerCount languages(first:20,orderBy:SIZE){edges{size}nodes{name}}}} contributionsCollection{totalCommitContributions totalPullRequestContributions totalIssueContributions contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}`;
+const query = `query($login:String!){user(login:$login){followers{totalCount} repositories(ownerAffiliations:OWNER,first:100){totalCount nodes{name stargazerCount forkCount languages(first:20,orderBy:SIZE){edges{size}nodes{name}}}} contributionsCollection{totalCommitContributions totalPullRequestContributions totalIssueContributions contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}`;
 const response = await fetch('https://api.github.com/graphql', {
   method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
   body: JSON.stringify({ query, variables: { login: config.username } })
@@ -28,7 +28,8 @@ const result = {
   sample: false,
   stats: { commits: user.contributionsCollection.totalCommitContributions, pullRequests: user.contributionsCollection.totalPullRequestContributions, issues: user.contributionsCollection.totalIssueContributions, stars: user.repositories.nodes.reduce((sum, r) => sum + r.stargazerCount, 0), repos: user.repositories.totalCount, followers: user.followers.totalCount },
   contributions: { total: calendar.totalContributions, currentStreak: current, longestStreak: longest, days },
-  languages: Object.entries(languages).sort((a, b) => b[1] - a[1]).slice(0, 8)
+  languages: Object.entries(languages).sort((a, b) => b[1] - a[1]).slice(0, 8),
+  repositories: Object.fromEntries(user.repositories.nodes.map(repo => [repo.name, { stars: repo.stargazerCount, forks: repo.forkCount }]))
 };
 await mkdir(new URL('./data/', import.meta.url), { recursive: true });
 await writeFile(new URL('./data/github.json', import.meta.url), JSON.stringify(result, null, 2) + '\n');
